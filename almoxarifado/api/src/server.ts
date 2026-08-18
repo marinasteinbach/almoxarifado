@@ -1,13 +1,12 @@
 import express from "express";
 import cors from "cors";
-import type { Ferramenta, StatusFerramenta } from "./tipos.js";
+import type { Ferramenta, StatusFerramenta } from "../../../web/src/tipos.js";
 import { ferramentas, gerarId } from "./dados.js";
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
-
 // LISTAR
 app.get("/ferramentas", (req, res) => {
   const status = req.query.status as StatusFerramenta | undefined;
@@ -19,8 +18,6 @@ app.get("/ferramentas", (req, res) => {
 
   return res.status(200).json(ferramentas);
 });
-
-
 // BUSCAR POR ID
 app.get("/ferramentas/:id", (req, res) => {
   const id = Number(req.params.id);
@@ -32,7 +29,6 @@ app.get("/ferramentas/:id", (req, res) => {
 
   return res.status(200).json(ferramenta);
 });
-
 // CRIAR
 app.post("/ferramentas", (req, res) => {
   const { nome, quantidade, status } = req.body;
@@ -55,30 +51,31 @@ app.post("/ferramentas", (req, res) => {
   ferramentas.push(nova);
   return res.status(201).json(nova);
 });
-
 // ATUALIZAR
 app.put("/ferramentas/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const indice = ferramentas.findIndex((f) => f.id === id);
-
-  if (indice === -1) {
-    return res.status(404).json({ erro: "Ferramenta nao encontrada" });
-  }
-
   const { nome, quantidade, status } = req.body;
   const atual = ferramentas[indice]!;
 
+  // As MESMAS regras do POST — validacao consistente nas duas rotas
+  if (typeof nome !== "string" || nome.trim() === "") {
+    return res.status(400).json({ erro: "O campo nome e obrigatorio" });
+  }
+
+  if (typeof quantidade !== "number" || quantidade < 0) {
+    return res.status(400).json({ erro: "quantidade deve ser um numero maior ou igual a zero" });
+  }
+
   const atualizada: Ferramenta = {
     id: atual.id,
-    nome: typeof nome === "string" && nome.trim() !== "" ? nome.trim() : atual.nome,
-    quantidade: typeof quantidade === "number" ? quantidade : atual.quantidade,
+    nome: nome.trim(),
+    quantidade,
     status: status ?? atual.status,
   };
+
 
   ferramentas[indice] = atualizada;
   return res.status(200).json(atualizada);
 });
-
 // REMOVER
 app.delete("/ferramentas/:id", (req, res) => {
   const id = Number(req.params.id);
@@ -92,18 +89,6 @@ app.delete("/ferramentas/:id", (req, res) => {
   return res.status(204).send();
 });
 
-app.get("/", (req, res) => {
-  return res.status(200).json({
-    mensagem: "API de Ferramentas no ar!",
-    endpoints: {
-      listarFerramentas: "GET /ferramentas",
-      buscarPorId: "GET /ferramentas/:id",
-      criar: "POST /ferramentas",
-      atualizar: "PUT /ferramentas/:id",
-      remover: "DELETE /ferramentas/:id",
-    },
-  });
-});
 app.listen(3000, () => {
   console.log("API no ar em http://localhost:3000");
 });
